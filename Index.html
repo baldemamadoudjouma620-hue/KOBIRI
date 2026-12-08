@@ -3,11 +3,148 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KOBIRI - Baldezy Gestion</title>
+<title>KOBIRI - Gestion commerciale</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f5f9;color:#172033}
+header{background:#142b50;color:white;padding:22px}
+header h1{margin:0;color:#48d6a0}
+header p{margin:7px 0 0}
+nav{display:flex;gap:8px;overflow:auto;padding:12px;background:white}
+nav button{padding:12px;border:0;border-radius:8px;background:#e9eef6;white-space:nowrap}
+nav button.active{background:#142b50;color:white}
+main{padding:16px;max-width:850px;margin:auto}
+.card{background:white;padding:18px;border-radius:12px;margin:12px 0;box-shadow:0 2px 8px #0000000c}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#eaf8f2;padding:16px;border-radius:10px}
+.stat strong{display:block;font-size:21px;margin-top:8px}
+input,select{width:100%;padding:13px;margin:7px 0;border:1px solid #ccd3df;border-radius:8px}
+.action{background:#142b50;color:white;border:0;padding:13px;border-radius:8px;width:100%;margin-top:8px}
+.item{padding:12px 0;border-bottom:1px solid #eee}
+small{color:#65738a}
+h2{margin-top:8px}
+</style>
 </head>
 <body>
-<h1>Bienvenue sur KOBIRI</h1>
-<p>Baldezy Gestion - Votre commerce, partout dans le monde.</p>
-<p>Conakry, Guinée</p>
+<header>
+<h1>KOBIRI</h1>
+<p>Votre commerce, partout dans le monde.</p>
+</header>
+<nav>
+<button class="active" onclick="show('home',this)">Accueil</button>
+<button onclick="show('products',this)">Produits</button>
+<button onclick="show('sales',this)">Ventes</button>
+<button onclick="show('clients',this)">Clients</button>
+</nav>
+<main>
+<section id="home">
+<h2>Tableau de bord</h2>
+<p>Bienvenue sur votre espace commercial !</p>
+<div class="stats">
+<div class="stat">Produits<strong id="count">0</strong></div>
+<div class="stat">Ventes<strong id="total">0</strong></div>
+</div>
+<div class="card">
+<h3>Mon commerce</h3>
+<p>Gérez vos produits, vos ventes et vos clients au même endroit.</p>
+<p><small>KOBIRI – Gestion commerciale internationale</small></p>
+</div>
+</section>
+<section id="products" hidden>
+<h2>Gestion des produits</h2>
+<div class="card">
+<h3>Ajouter un produit</h3>
+<input id="pname" placeholder="Nom du produit">
+<input id="price" type="number" placeholder="Prix de vente">
+<input id="quantity" type="number" placeholder="Quantité en stock">
+<button class="action" onclick="addProduct()">Ajouter le produit</button>
+</div>
+<div class="card">
+<h3>Mon stock</h3>
+<div id="plist">Aucun produit enregistré.</div>
+</div>
+</section>
+<section id="sales" hidden>
+<h2>Enregistrer une vente</h2>
+<div class="card">
+<select id="saleProduct"></select>
+<input id="saleQty" type="number" min="1" placeholder="Quantité vendue">
+<button class="action" onclick="addSale()">Enregistrer la vente</button>
+</div>
+<div class="card">
+<h3>Historique des ventes</h3>
+<div id="slist">Aucune vente enregistrée.</div>
+</div>
+</section>
+<section id="clients" hidden>
+<h2>Gestion des clients</h2>
+<div class="card">
+<input id="cname" placeholder="Nom du client">
+<input id="phone" placeholder="Téléphone">
+<button class="action" onclick="addClient()">Ajouter le client</button>
+</div>
+<div class="card">
+<h3>Mes clients</h3>
+<div id="clist">Aucun client enregistré.</div>
+</div>
+</section>
+</main>
+<script>
+let products=JSON.parse(localStorage.getItem('kobiri_products')||'[]');
+let sales=JSON.parse(localStorage.getItem('kobiri_sales')||'[]');
+let clients=JSON.parse(localStorage.getItem('kobiri_clients')||'[]');
+
+function save(){
+localStorage.setItem('kobiri_products',JSON.stringify(products));
+localStorage.setItem('kobiri_sales',JSON.stringify(sales));
+localStorage.setItem('kobiri_clients',JSON.stringify(clients));
+render();
+}
+function show(id,btn){
+document.querySelectorAll('main section').forEach(s=>s.hidden=true);
+document.getElementById(id).hidden=false;
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');
+}
+function addProduct(){
+let name=document.getElementById('pname').value.trim();
+let price=Number(document.getElementById('price').value);
+let qty=Number(document.getElementById('quantity').value);
+if(!name||price<=0||qty<0){alert('Remplissez correctement les champs.');return}
+products.push({name,price,qty});
+document.getElementById('pname').value='';
+document.getElementById('price').value='';
+document.getElementById('quantity').value='';
+save();
+}
+function addSale(){
+let i=Number(document.getElementById('saleProduct').value);
+let qty=Number(document.getElementById('saleQty').value);
+let p=products[i];
+if(!p||qty<=0||qty>p.qty){alert('Produit ou quantité invalide.');return}
+p.qty-=qty;
+sales.push({name:p.name,qty,amount:p.price*qty,date:new Date().toLocaleDateString()});
+document.getElementById('saleQty').value='';
+save();
+}
+function addClient(){
+let name=document.getElementById('cname').value.trim();
+let phone=document.getElementById('phone').value.trim();
+if(!name){alert('Entrez le nom du client.');return}
+clients.push({name,phone});
+document.getElementById('cname').value='';
+document.getElementById('phone').value='';
+save();
+}
+function render(){
+document.getElementById('count').textContent=products.length;
+document.getElementById('total').textContent=sales.length;
+document.getElementById('plist').innerHTML=products.length?products.map(p=>`<div class="item"><b>${p.name}</b><br><small>Prix : ${p.price} | Stock : ${p.qty}</small></div>`).join(''):'Aucun produit enregistré.';
+document.getElementById('saleProduct').innerHTML=products.map((p,i)=>`<option value="${i}">${p.name} – Stock : ${p.qty}</option>`).join('');
+document.getElementById('slist').innerHTML=sales.length?sales.map(s=>`<div class="item">${s.name} – ${s.qty} vendu(s)<br><small>${s.amount} | ${s.date}</small></div>`).join(''):'Aucune vente enregistrée.';
+document.getElementById('clist').innerHTML=clients.length?clients.map(c=>`<div class="item"><b>${c.name}</b><br><small>${c.phone}</small></div>`).join(''):'Aucun client enregistré.';
+}
+render();
+</script>
 </body>
-</html>
+  </html>
