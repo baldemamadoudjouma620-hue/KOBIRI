@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>KOBIRI</title>
+<meta name="claude:search" content="KOBIRI est une application de gestion pour petits commerçants. On y enregistre ses produits, son stock et ses ventes, et elle calcule le bénéfice du jour et du mois. Interface mobile en vert profond, en français et en anglais, avec choix de la devise. Ressemble à un carnet de caisse ou une appli de stock simple.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="kobiri-manifest.json">
+<meta name="theme-color" content="#0d5a48">
+<link rel="apple-touch-icon" href="kobiri-icon-192.png">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f1f4ef;--card:#fff;--ink:#13211c;--mute:#5b6b64;--brand:#0d5a48;--on:#fff;--acc:#f2a922;--line:#d9e1db;--bad:#b3362b;--good:#17754c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1613;--card:#15211d;--ink:#e8f0ec;--mute:#95a79f;--brand:#3fb593;--on:#06251d;--line:#25352f;--bad:#ef8b80;--good:#5fd09b}}
+:root[data-theme="dark"]{--bg:#0d1613;--card:#15211d;--ink:#e8f0ec;--mute:#95a79f;--brand:#3fb593;--on:#06251d;--line:#25352f;--bad:#ef8b80;--good:#5fd09b}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
+main{max-width:560px;margin:0 auto;padding:18px 16px}
+h1{font-size:1.5rem;margin:0 0 2px;letter-spacing:-.01em}
+h2{font-size:1.05rem;margin:22px 0 8px}
+.sub{color:var(--mute);margin:0 0 16px;font-size:.92rem}
+.hero{background:var(--brand);color:var(--on);border-radius:18px;padding:18px;margin-bottom:12px}
+.hero small{opacity:.85;font-size:.9rem}
+.hero b{display:block;font-size:2.1rem;line-height:1.15;margin-top:4px;overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.box small{color:var(--mute);display:block}
+.box b{font-size:1.1rem;overflow-wrap:anywhere}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin-bottom:8px}
+.row .n{font-weight:600}
+.row .m{color:var(--mute);font-size:.88rem}
+.row.tap{width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.r{text-align:right}
+.good{color:var(--good)}.bad{color:var(--bad)}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--brand);color:var(--on);border:0;border-radius:12px;padding:13px 16px;font-weight:600;width:100%}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+.btn+.btn{margin-top:8px}
+label{display:block;font-size:.9rem;color:var(--mute);margin:12px 0 4px}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:1.2rem}
+.qty span{min-width:26px;text-align:center;font-weight:700}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.seg button.on{background:var(--brand);color:var(--on);border-color:var(--brand)}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:22px 16px;text-align:center;color:var(--mute)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;background:none;border:0;color:var(--mute);padding:14px 4px 12px;font-size:.8rem;border-top:3px solid transparent}
+nav button.on{color:var(--brand);font-weight:700;border-top-color:var(--acc)}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:.92rem;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+.bar{position:sticky;bottom:78px;padding-top:8px}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<main id="v"></main>
+<div id="toast" role="status"></div>
+<nav id="nav"></nav>
+<script>
+const L={
+fr:{home:"Accueil",prods:"Produits",sell:"Vente",set:"Réglages",profitToday:"Bénéfice du jour",salesToday:"Ventes du jour",profitMonth:"Bénéfice net du mois",low:"Stock faible",recent:"Dernières ventes",emptyHome:"Ajoutez votre premier produit pour commencer.",add:"Ajouter un produit",edit:"Modifier le produit",name:"Nom du produit",buy:"Prix d’achat",price:"Prix de vente",qty:"Quantité en stock",alert:"Alerte quand le stock est à",save:"Enregistrer",cancel:"Annuler",del:"Supprimer",delc:"Confirmer la suppression",stock:"Stock",margin:"Marge",noProd:"Aucun produit en stock. Ajoutez-en dans l’onglet Produits.",total:"Total",profit:"Bénéfice",record:"Enregistrer la vente",done:"Vente enregistrée",saved:"Produit enregistré",err:"Vérifiez le nom et les prix.",shop:"Nom de la boutique",lang:"Langue",cur:"Devise",reset:"Effacer toutes les données",resetc:"Confirmer l’effacement",note:"Les données restent sur cet appareil.",pick:"Touchez + pour choisir les articles vendus.",none:"Rien à signaler.",items:"article(s)",noSales:"Aucune vente pour l’instant.",left:"restant(s)",search:"Rechercher un produit",undo:"Annuler la vente",undoc:"Confirmer l’annulation",undone:"Vente annulée, stock remis",money:"Finances",debts:"Dettes des clients",owed:"Dettes clients",paid:"Reçu",cname:"Nom du client",camt:"Montant dû",addDebt:"Ajouter la dette",paidok:"Paiement enregistré",exps:"Dépenses",elabel:"Dépense (loyer, transport…)",eamt:"Montant",addExp:"Ajouter la dépense",expTotal:"Dépenses du mois",credit:"Vente à crédit : nom du client (facultatif)",bkTitle:"Sauvegarde",bkCopy:"Copier mes données",bkRest:"Restaurer depuis la zone de texte",copied:"Données copiées",copyman:"Copiez le texte affiché",restored:"Données restaurées",bkErr:"Texte de sauvegarde invalide",noDebt:"Aucune dette en cours.",noExp:"Aucune dépense ce mois-ci.",sub:"Abonnement",subOn:"Abonnement actif",subOff:"Abonnement expiré",days:"jours restants",daysLeft:"jours restants",expired:"Expiré",plans:"Formules",month:"mois",payTitle:"Comment payer",payS1:"Envoyez le montant par Orange Money au",payS2:"en écrivant votre identifiant dans le message.",payS3:"Vous recevez ensuite un code d’activation. Saisissez-le ci-dessous.",myId:"Votre identifiant",code:"Code d’activation",activate:"Activer",okAct:"Abonnement activé",badCode:"Code invalide ou déjà utilisé",keep:"Vos données sont conservées. Renouvelez pour continuer.",abroad:"Hors de Guinée (carte bancaire, en dollars)",guinea:"En Guinée",cardIntro:"Paiement par carte en dollars. Écrivez-nous sur WhatsApp avec votre identifiant, nous vous envoyons le lien de paiement.",wa:"Écrire sur WhatsApp",payCard:"Payer par carte",lowAlert:"⚠️ Stock faible :"},
+en:{home:"Home",prods:"Products",sell:"Sell",set:"Settings",profitToday:"Today’s profit",salesToday:"Today’s sales",profitMonth:"Net profit this month",low:"Low stock",recent:"Recent sales",emptyHome:"Add your first product to get started.",add:"Add a product",edit:"Edit product",name:"Product name",buy:"Buying price",price:"Selling price",qty:"Stock quantity",alert:"Alert when stock reaches",save:"Save",cancel:"Cancel",del:"Delete",delc:"Confirm deletion",stock:"Stock",margin:"Margin",noProd:"No product in stock. Add some in the Products tab.",total:"Total",profit:"Profit",record:"Record sale",done:"Sale recorded",saved:"Product saved",err:"Check the name and prices.",shop:"Shop name",lang:"Language",cur:"Currency",reset:"Erase all data",resetc:"Confirm erasing",note:"Data stays on this device.",pick:"Tap + to choose the items sold.",none:"Nothing to report.",items:"item(s)",noSales:"No sales yet.",left:"left",search:"Search a product",undo:"Cancel sale",undoc:"Confirm cancellation",undone:"Sale cancelled, stock restored",money:"Money",debts:"Customer debts",owed:"Customer debts",paid:"Received",cname:"Customer name",camt:"Amount owed",addDebt:"Add debt",paidok:"Payment recorded",exps:"Expenses",elabel:"Expense (rent, transport…)",eamt:"Amount",addExp:"Add expense",expTotal:"Expenses this month",credit:"Credit sale: customer name (optional)",bkTitle:"Backup",bkCopy:"Copy my data",bkRest:"Restore from the text box",copied:"Data copied",copyman:"Copy the text shown",restored:"Data restored",bkErr:"Invalid backup text",noDebt:"No outstanding debt.",noExp:"No expenses this month.",sub:"Subscription",subOn:"Subscription active",subOff:"Subscription expired",days:"days left",daysLeft:"days left",expired:"Expired",plans:"Plans",month:"month(s)",payTitle:"How to pay",payS1:"Send the amount by Orange Money to",payS2:"and write your ID in the message.",payS3:"You then receive an activation code. Enter it below.",myId:"Your ID",code:"Activation code",activate:"Activate",okAct:"Subscription activated",badCode:"Invalid or already used code",keep:"Your data is kept. Renew to continue.",abroad:"Outside Guinea (card, in dollars)",guinea:"In Guinea",cardIntro:"Pay by card in US dollars. Message us on WhatsApp with your ID and we will send you the payment link.",wa:"Message on WhatsApp",payCard:"Pay by card",lowAlert:"⚠️ Low stock:"}
+};
+const CUR=["FCFA","€","$","MAD","DZD","TND","NGN","GHS","KES","XOF","£","CAD","CDF","GNF"];
+const K="kobiri-v1";
+const D={shop:"",lang:/^fr/.test(navigator.language||"")?"fr":"en",cur:"FCFA",products:[],sales:[],debts:[],exp:[]};
+let S=Object.assign({},D);
+try{const r=localStorage.getItem(K);if(r)S=Object.assign({},D,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const t=k=>L[S.lang][k];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=n=>new Intl.NumberFormat(S.lang).format(Math.round(n*100)/100)+" "+S.cur;
+const same=(a,b)=>new Date(a).toDateString()===new Date(b).toDateString();
+const sp=s=>s.items.reduce((a,i)=>a+(i.sell-i.buy)*i.qty,0);
+const st=s=>s.items.reduce((a,i)=>a+i.sell*i.qty,0);
+let tab="home",edit=null,cart={},arm="",q="",clv="";
+function toast(m,d){const e=document.getElementById("toast");e.textContent=m;e.className="show";clearTimeout(toast.h);toast.h=setTimeout(()=>e.className="",d||1800)}
+function go(x){tab=x;edit=null;arm="";q="";render()}
+
+function home(){
+ const now=new Date(),td=S.sales.filter(s=>same(s.t,now)),mo=S.sales.filter(s=>{const d=new Date(s.t);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()});
+ const low=S.products.filter(p=>p.qty<=p.min);
+ let h=`${banner()}<h1>${esc(S.shop||"KOBIRI")}</h1><p class="sub">${now.toLocaleDateString(S.lang,{weekday:"long",day:"numeric",month:"long"})}</p>`;
+ if(!S.products.length)return h+`<div class="empty"><p>${t("emptyHome")}</p><button class="btn" onclick="go('prods');newP()">${t("add")}</button></div>`;
+ h+=`<div class="hero"><small>${t("profitToday")}</small><b>${fmt(td.reduce((a,s)=>a+sp(s),0))}</b></div>`;
+ h+=`<div class="two"><div class="box"><small>${t("salesToday")}</small><b>${fmt(td.reduce((a,s)=>a+st(s),0))}</b></div><div class="box"><small>${t("profitMonth")}</small><b>${fmt(mo.reduce((a,s)=>a+sp(s),0)-S.exp.filter(e=>{const d=new Date(e.t);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()}).reduce((a,e)=>a+e.amt,0))}</b></div></div><div class="box" style="margin-top:10px"><small>${t("owed")}</small><b>${fmt(S.debts.reduce((a,d)=>a+d.amt,0))}</b></div>`;
+ h+=`<h2>${t("low")}</h2>`+(low.length?low.map(p=>`<div class="row"><span class="n">${esc(p.name)}</span><span class="bad">${p.qty} ${t("left")}</span></div>`).join(""):`<p class="sub">${t("none")}</p>`);
+ h+=`<h2>${t("recent")}</h2>`+(S.sales.length?S.sales.slice(-10).reverse().map(s=>`<div class="row"><div><div class="n">${fmt(st(s))}</div><div class="m">${new Date(s.t).toLocaleString(S.lang,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})} · ${s.items.reduce((a,i)=>a+i.qty,0)} ${t("items")}</div><button class="btn alt" style="margin-top:8px;width:auto;padding:7px 12px;font-size:.85rem" onclick="undo(${s.t})">${arm==="u"+s.t?t("undoc"):t("undo")}</button></div><span class="good">+${fmt(sp(s))}</span></div>`).join(""):`<p class="sub">${t("noSales")}</p>`);
+ return h;
+}
+function alarm(){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.15;o.start();o.stop(a.currentTime+.35)}catch(e){}}
+function undo(ts){
+ if(arm!=="u"+ts){arm="u"+ts;return render()}
+ const s=S.sales.find(x=>x.t===ts);
+ if(s){s.items.forEach(i=>{const p=S.products.find(x=>x.id===i.id);if(p)p.qty+=i.qty});S.sales=S.sales.filter(x=>x!==s);if(s.cl){const d=S.debts.find(x=>x.name.toLowerCase()===s.cl.toLowerCase());if(d){d.amt-=st(s);if(d.amt<=0.005)S.debts=S.debts.filter(x=>x!==d)}}}
+ arm="";save();render();toast(t("undone"));
+}
+function plist(){const k=q.trim().toLowerCase();return S.products.filter(p=>p.name.toLowerCase().includes(k)).map(p=>`<button class="row tap" onclick="edit=${p.id};render()"><div><div class="n">${esc(p.name)}</div><div class="m">${t("stock")}: ${p.qty} · ${t("margin")}: ${fmt(p.sell-p.buy)}</div></div><b class="r">${fmt(p.sell)}</b></button>`).join("")}
+function newP(){edit="new";render()}
+function prods(){
+ if(edit)return form();
+ let h=`<h1>${t("prods")}</h1><p class="sub">${S.products.length}</p><button class="btn" onclick="newP()">${t("add")}</button><input id="q" type="search" placeholder="${t("search")}" value="${esc(q)}" oninput="q=this.value;document.getElementById('pl').innerHTML=plist()" style="margin:12px 0"><div id="pl">${plist()}</div>`;
+ return h;
+}
+function form(){
+ const p=edit==="new"?{name:"",buy:"",sell:"",qty:"",min:3}:S.products.find(x=>x.id===edit);
+ const f=(id,l,v,type)=>`<label for="${id}">${l}</label><input id="${id}" type="${type}" ${type==="number"?'inputmode="decimal" min="0" step="any"':""} value="${esc(v)}">`;
+ return `<h1>${edit==="new"?t("add"):t("edit")}</h1>`+f("fn",t("name"),p.name,"text")+f("fb",t("buy"),p.buy,"number")+f("fs",t("price"),p.sell,"number")+f("fq",t("qty"),p.qty,"number")+f("fm",t("alert"),p.min,"number")+
+ `<div style="height:16px"></div><button class="btn" onclick="saveP()">${t("save")}</button><button class="btn alt" onclick="edit=null;render()">${t("cancel")}</button>`+
+ (edit!=="new"?`<button class="btn danger" onclick="delP()">${arm==="del"?t("delc"):t("del")}</button>`:"");
+}
+function saveP(){
+ const g=i=>document.getElementById(i).value,n=g("fn").trim(),b=parseFloat(g("fb")),s=parseFloat(g("fs")),q=parseFloat(g("fq"))||0,m=parseFloat(g("fm"))||0;
+ if(!n||!(b>=0)||!(s>0))return toast(t("err"));
+ if(edit==="new")S.products.push({id:Date.now(),name:n,buy:b,sell:s,qty:q,min:m});
+ else Object.assign(S.products.find(x=>x.id===edit),{name:n,buy:b,sell:s,qty:q,min:m});
+ save();edit=null;render();toast(t("saved"));
+}
+function delP(){
+ if(arm!=="del"){arm="del";return render()}
+ S.products=S.products.filter(x=>x.id!==edit);delete cart[edit];save();edit=null;arm="";render();
+}
+function sell(){
+ const ps=S.products.filter(p=>p.qty>0);
+ let h=`<h1>${t("sell")}</h1><p class="sub">${t("pick")}</p>`;
+ if(!ps.length)return h+`<div class="empty">${t("noProd")}</div>`;
+ h+=ps.map(p=>`<div class="row"><div><div class="n">${esc(p.name)}</div><div class="m">${fmt(p.sell)} · ${t("stock")}: ${p.qty}</div></div><div class="qty"><button aria-label="-" onclick="chg(${p.id},-1)">−</button><span>${cart[p.id]||0}</span><button aria-label="+" onclick="chg(${p.id},1)">+</button></div></div>`).join("");
+ const items=ps.filter(p=>cart[p.id]),tot=items.reduce((a,p)=>a+p.sell*cart[p.id],0),pr=items.reduce((a,p)=>a+(p.sell-p.buy)*cart[p.id],0);
+ h+=`<div class="bar"><input id="cl" type="text" placeholder="${t("credit")}" value="${esc(clv)}" oninput="clv=this.value" style="margin-bottom:8px"><div class="box" style="margin-bottom:8px"><small>${t("total")}</small><b>${fmt(tot)}</b> <span class="good">· ${t("profit")} ${fmt(pr)}</span></div><button class="btn" ${items.length?"":"disabled style='opacity:.5'"} onclick="record()">${t("record")}</button></div>`;
+ return h;
+}
+function chg(id,d){const p=S.products.find(x=>x.id===id);cart[id]=Math.max(0,Math.min(p.qty,(cart[id]||0)+d));render()}
+function record(){
+ const items=S.products.filter(p=>cart[p.id]).map(p=>({id:p.id,name:p.name,qty:cart[p.id],buy:p.buy,sell:p.sell}));
+ if(!items.length)return;
+ items.forEach(i=>{S.products.find(p=>p.id===i.id).qty-=i.qty});
+ const cn=clv.trim(),sale={t:Date.now(),items};
+ if(cn){sale.cl=cn;const tot=st(sale),d=S.debts.find(x=>x.name.toLowerCase()===cn.toLowerCase());if(d)d.amt+=tot;else S.debts.push({id:Date.now(),name:cn,amt:tot})}
+ S.sales.push(sale);cart={};clv="";save();render();const lw=items.map(i=>S.products.find(p=>p.id===i.id)).filter(p=>p&&p.qty<=p.min);if(lw.length){alarm();toast(t("lowAlert")+" "+lw.map(p=>p.name+" ("+p.qty+")").join(", "),4500)}else toast(t("done"));
+}
+function money(){
+ const now=new Date(),mx=S.exp.filter(e=>{const d=new Date(e.t);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()});
+ const inp=(id,ph,type)=>`<input id="${id}" type="${type}" ${type==="number"?'inputmode="decimal" min="0" step="any"':""} placeholder="${ph}" style="margin-bottom:8px">`;
+ let h=`<h1>${t("money")}</h1><h2>${t("debts")}</h2><div class="box"><small>${t("owed")}</small><b>${fmt(S.debts.reduce((a,d)=>a+d.amt,0))}</b></div><div style="height:10px"></div>`;
+ h+=S.debts.length?S.debts.map(d=>`<div class="row"><div><div class="n">${esc(d.name)}</div><div class="bad">${fmt(d.amt)}</div></div><div class="qty"><input id="p${d.id}" type="number" inputmode="decimal" min="0" step="any" placeholder="${t("paid")}" style="width:90px"><button aria-label="OK" onclick="pay(${d.id})">✓</button></div></div>`).join(""):`<p class="sub">${t("noDebt")}</p>`;
+ h+=inp("dn",t("cname"),"text")+inp("da",t("camt"),"number")+`<button class="btn alt" onclick="addDebt()">${t("addDebt")}</button>`;
+ h+=`<h2>${t("exps")}</h2><div class="box"><small>${t("expTotal")}</small><b>${fmt(mx.reduce((a,e)=>a+e.amt,0))}</b></div><div style="height:10px"></div>`;
+ h+=mx.length?mx.slice().reverse().map(e=>`<div class="row"><div><div class="n">${esc(e.label)}</div><div class="m">${new Date(e.t).toLocaleDateString(S.lang,{day:"numeric",month:"short"})}</div></div><div class="qty"><b>${fmt(e.amt)}</b><button aria-label="×" onclick="delExp(${e.id})">×</button></div></div>`).join(""):`<p class="sub">${t("noExp")}</p>`;
+ h+=inp("el",t("elabel"),"text")+inp("ea",t("eamt"),"number")+`<button class="btn alt" onclick="addExp()">${t("addExp")}</button>`;
+ return h;
+}
+function addDebt(){const n=document.getElementById("dn").value.trim(),a=parseFloat(document.getElementById("da").value);if(!n||!(a>0))return toast(t("err"));const d=S.debts.find(x=>x.name.toLowerCase()===n.toLowerCase());if(d)d.amt+=a;else S.debts.push({id:Date.now(),name:n,amt:a});save();render();toast(t("saved"))}
+function pay(id){const d=S.debts.find(x=>x.id===id),v=parseFloat(document.getElementById("p"+id).value);if(!d||!(v>0))return toast(t("err"));d.amt-=v;if(d.amt<=0.005)S.debts=S.debts.filter(x=>x!==d);save();render();toast(t("paidok"))}
+function addExp(){const l=document.getElementById("el").value.trim(),a=parseFloat(document.getElementById("ea").value);if(!l||!(a>0))return toast(t("err"));S.exp.push({id:Date.now(),t:Date.now(),label:l,amt:a});save();render();toast(t("saved"))}
+function delExp(id){S.exp=S.exp.filter(x=>x.id!==id);save();render()}
+function bkCopy(){const j=JSON.stringify(S),b=document.getElementById("bk");b.value=j;b.select();try{navigator.clipboard.writeText(j).then(()=>toast(t("copied")),()=>toast(t("copyman")))}catch(e){toast(t("copyman"))}}
+function bkRestore(){try{const o=JSON.parse(document.getElementById("bk").value);if(!Array.isArray(o.products))throw 0;S=Object.assign({},D,{products:[],sales:[],debts:[],exp:[]},o);save();render();toast(t("restored"))}catch(e){toast(t("bkErr"))}}
+const CFG={om:"628 74 31 16",secret:"kb7Q-2026-nzV4x",card:"",wa:"224628743116"};
+const PLANS=[{m:1,p:30000,u:5},{m:3,p:80000,u:13},{m:12,p:300000,u:48}];
+const SK="kobiri-sub";
+let SUB=null;
+try{SUB=JSON.parse(localStorage.getItem(SK))}catch(e){}
+function saveSub(){try{localStorage.setItem(SK,JSON.stringify(SUB))}catch(e){}}
+if(!SUB||!SUB.id){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let id="";for(let i=0;i<6;i++)id+=A[Math.floor(Math.random()*A.length)];SUB={id,start:Date.now(),until:Date.now()+30*864e5,used:[]};saveSub()}
+function hsh(s){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36).toUpperCase().padStart(10,"0").slice(-10)}
+function banner(){const l=Math.ceil((SUB.until-Date.now())/864e5);return l<=999?`<button class="row tap" onclick="go('sub')" style="border-color:var(--acc)"><span class="n">${t("sub")}</span><span class="${l>0?"":"bad"}">${l>0?l+" "+t("daysLeft"):t("expired")}</span></button>`:""}
+function activate(){
+ const c=document.getElementById("ac").value.trim().toUpperCase(),p=c.split("-"),m=parseInt(p[0]),s=parseInt(p[1]);
+ if(![1,3,12].includes(m)||!(s>0)||p[2]!==hsh(SUB.id+"|"+m+"|"+s+"|"+CFG.secret)||SUB.used.includes(c))return toast(t("badCode"));
+ SUB.until=Math.max(Date.now(),SUB.until)+(m===12?365:m*30)*864e5;SUB.used.push(c);saveSub();render();toast(t("okAct"));
+}
+function abroad(){
+ return `<h2>${t("abroad")}</h2>`+PLANS.map(p=>`<div class="row"><div class="n">${p.m} ${t("month")}</div><b>$${p.u}</b></div>`).join("")+`<p>${t("cardIntro")}</p>`+(CFG.card?`<a class="btn" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px" href="${CFG.card}" target="_blank" rel="noopener">${t("payCard")}</a>`:"")+`<a class="btn alt" style="display:block;text-align:center;text-decoration:none" href="https://wa.me/${CFG.wa}" target="_blank" rel="noopener">${t("wa")}</a>`;
+}
+function subv(){
+ const left=Math.ceil((SUB.until-Date.now())/864e5),on=left>0,nf=new Intl.NumberFormat(S.lang);
+ let h=`<h1>${t("sub")}</h1><div class="hero"><small>${on?t("subOn"):t("subOff")}</small><b>${on?left+" "+t("days"):t("expired")}</b></div>`;
+ if(!on)h+=`<p class="sub">${t("keep")}</p>`;
+ h+=`<div class="box" style="margin-bottom:10px"><small>Orange Money</small><b>${esc(CFG.om)}</b></div>`;
+ h+=`<h2>${t("plans")}</h2>`+PLANS.map(p=>{const sv=Math.round(100-100*p.p/(p.m*PLANS[0].p));return `<div class="row"><div><div class="n">${p.m} ${t("month")}</div>${sv>0?`<div class="good m">-${sv}%</div>`:""}</div><b>${nf.format(p.p)} GNF</b></div>`}).join("");
+ h+=`<h2>${t("payTitle")} — ${t("guinea")}</h2><p>1. ${t("payS1")} <b>${esc(CFG.om)}</b> ${t("payS2")}</p><p>2. ${t("payS3")}</p><div class="box"><small>${t("myId")}</small><b>${SUB.id}</b></div><label for="ac">${t("code")}</label><input id="ac" type="text" autocapitalize="characters" autocomplete="off" placeholder="1-00000000-XXXXXXXXXX"><div style="height:10px"></div><button class="btn" onclick="activate()">${t("activate")}</button>`+abroad();
+ return h;
+}
+function setv(){
+ return `<h1>${t("set")}</h1><label for="sn">${t("shop")}</label><input id="sn" type="text" value="${esc(S.shop)}" onchange="S.shop=this.value.trim();save();toast(t('saved'))">
+ <label>${t("lang")}</label><div class="seg"><button class="${S.lang==="fr"?"on":""}" onclick="S.lang='fr';save();render()">Français</button><button class="${S.lang==="en"?"on":""}" onclick="S.lang='en';save();render()">English</button></div>
+ <label for="sc">${t("cur")}</label><select id="sc" onchange="S.cur=this.value;save();render()">${CUR.map(c=>`<option ${c===S.cur?"selected":""}>${c}</option>`).join("")}</select>
+ <button class="btn alt" style="margin-top:18px" onclick="go('sub')">${t("sub")}</button><h2>${t("bkTitle")}</h2> id="bk" rows="3" style="width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px"></textarea><button class="btn alt" style="margin-top:8px" onclick="bkCopy()">${t("bkCopy")}</button><button class="btn alt" onclick="bkRestore()">${t("bkRest")}</button><p class="sub" style="margin-top:18px">${t("note")}</p>
+ <button class="btn danger" onclick="rst()">${arm==="rst"?t("resetc"):t("reset")}</button>`;
+}
+function rst(){
+ if(arm!=="rst"){arm="rst";return render()}
+ S=Object.assign({},D,{lang:S.lang,cur:S.cur,products:[],sales:[],debts:[],exp:[]});cart={};save();arm="";tab="home";render();
+}
+function render(){
+ document.documentElement.lang=S.lang;if(Date.now()>=SUB.until&&tab!=="sub"&&tab!=="set")tab="sub";
+ document.getElementById("v").innerHTML={home,prods,sell,money,sub:subv,set:setv}[tab]();
+ document.getElementById("nav").innerHTML=["home","prods","sell","money","set"].map(k=>`<button class="${k===tab?"on":""}" onclick="go('${k}')">${t(k)}</button>`).join("");
+ window.scrollTo(0,0);
+}
+render();
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("kobiri-sw.js").catch(()=>{}));
+</script>
+</body>
+</html>
